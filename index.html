@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Lógica 5º: Edición Completa</title>
+    <style>
+        :root { --azul: #2980b9; --verde: #27ae60; --rojo: #e74c3c; --naranja: #f39c12; --blanco: #ffffff; --gris: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--gris); margin: 0; padding: 10px; display: flex; justify-content: center; }
+        .container { max-width: 800px; width: 100%; background: var(--blanco); padding: 25px; border-radius: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); border: 8px solid var(--azul); }
+        .hidden { display: none !important; }
+        .stats-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #eef2f7; padding: 15px; border-radius: 20px; border-bottom: 4px solid #d1d9e6; }
+        .badge { background: var(--azul); color: white; padding: 10px 18px; border-radius: 12px; font-weight: bold; font-size: 1.1rem; }
+        .problem-card { font-size: 1.4rem; line-height: 1.6; padding: 35px; margin: 20px 0; border-radius: 25px; background: #fffaf0; border: 3px dashed var(--naranja); color: #2c3e50; min-height: 120px; display: flex; align-items: center; justify-content: center; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .btn-opt { background: white; border: 3px solid var(--azul); padding: 18px; font-size: 1.2rem; font-weight: bold; border-radius: 18px; cursor: pointer; transition: 0.2s; color: var(--azul); }
+        .btn-opt:hover { background: var(--azul); color: white; transform: translateY(-3px); }
+        .btn-menu { width: 100%; padding: 22px; font-size: 1.4rem; font-weight: bold; border: none; border-radius: 20px; cursor: pointer; color: white; margin: 12px 0; background: var(--azul); box-shadow: 0 6px 0 #1c5980; }
+        .timer-bg { width: 100%; background: #e0e0e0; height: 14px; border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
+        .timer-fill { height: 100%; background: linear-gradient(90deg, var(--rojo), #ff7675); width: 100%; transition: width 0.1s linear; }
+        #feedback { font-size: 1.6rem; font-weight: bold; height: 45px; margin: 10px 0; }
+        .btn-stop { background: #e74c3c; color: white; border: none; padding: 15px 30px; border-radius: 15px; cursor: pointer; margin-top: 25px; font-weight: bold; font-size: 1.1rem; width: 100%; transition: 0.3s; }
+        .btn-stop:hover { background: #c0392b; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+        th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; }
+        .row-ok { background: #d4edda; } .row-no { background: #f8d7da; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="menu">
+        <h1 style="color: var(--azul);">Misión Lógica: 5º Máster 🧩</h1>
+        <p>Consigue 100 puntos por nivel. ¡Variedad máxima!</p>
+        <button class="btn-menu" onclick="iniciar(1)">🚀 Iniciar Partida</button>
+        <button class="btn-menu" style="background: #34495e; box-shadow: 0 6px 0 #2c3e50;" onclick="iniciar('mezcla')">🌪️ Modo Mezcla</button>
+    </div>
+
+    <div id="game" class="hidden">
+        <div class="stats-bar">
+            <div class="badge">Lvl: <span id="lvl-num">1</span></div>
+            <div class="badge" style="background:var(--verde)">Pts: <span id="pts">0</span>/100</div>
+            <div id="lives" style="font-size: 1.8rem;">❤️❤️❤️</div>
+        </div>
+        <div class="timer-bg"><div id="timer-bar" class="timer-fill"></div></div>
+        <div id="problem" class="problem-card">...</div>
+        <div id="options" class="options-grid"></div>
+        <div id="feedback"></div>
+        
+        <button id="btn-terminar" class="btn-stop" onclick="confirmarTerminar()">⏹ Terminar Partida</button>
+    </div>
+
+    <div id="results" class="hidden">
+        <h1>Resumen de la Partida</h1>
+        <div style="font-size: 4rem; color: var(--verde); font-weight: bold;" id="res-pts">0</div>
+        <p>Puntos Totales Conseguidos</p>
+        <div id="res-table" style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd; border-radius: 10px;"></div>
+        <button class="btn-menu" style="margin-top:20px" onclick="location.reload()">🔄 Volver al Menú</button>
+    </div>
+</div>
+
+<script>
+    const plantillas = {
+        1: [
+            { q: "Un ciclista recorre {n1} km por la mañana y {n2} km por la tarde. ¿Total?", f: (a,b) => a+b },
+            { q: "En un huerto hay {n1} filas con {n2} lechugas cada una. ¿Total?", f: (a,b) => a*b },
+            { q: "Tenía {n1} pegatinas y he perdido {n2}. ¿Cuántas me quedan?", f: (a,b) => a-b },
+            { q: "Repartimos {n1} libros en {n2} cajas iguales. ¿Cuántos por caja?", f: (a,b) => Math.floor(a/b) },
+            { q: "Un cuadrado tiene {n1} cm de lado. ¿Cuál es su perímetro?", f: (a) => a*4 },
+            { q: "En un depósito hay {n1} litros y sacamos {n2}. ¿Cuántos quedan?", f: (a,b) => a-b }
+        ],
+        2: [
+            { q: "Compro {n1} entradas de {n2}€ y un pack de palomitas de {n3}€. ¿Total?", f: (a,b,c) => (a*b)+c },
+            { q: "Tengo {n1}€. Compro 2 juegos de {n2}€ cada uno. ¿Cuánto me sobra?", f: (a,b) => a-(2*b) },
+            { q: "En un bus de {n1} plazas, se llenan {n2} filas de 4 asientos cada una. ¿Plazas libres?", f: (a,b) => a-(b*4) },
+            { q: "Un rectángulo mide {n1}cm de base y {n2}cm de altura. ¿Perímetro?", f: (a,b) => (a*2)+(b*2) },
+            { q: "Un granjero tiene {n1} huevos. Vende {n2} docenas. ¿Cuántos quedan?", f: (a,b) => a-(b*12) }
+        ],
+        3: [
+            { q: "Compro {n1} cajas de {n2} refrescos. Si reparto todos entre {n3} niños, ¿cuántos cada uno?", f: (a,b,c) => (a*b)/c },
+            { q: "Tengo {n1} billetes de 10€ y {n2} de 5€. Si gasto {n3}€, ¿cuánto me queda?", f: (a,b,c) => (a*10)+(b*5)-c },
+            { q: "Un edificio tiene {n1} plantas, cada planta {n2} ventanas. Limpiar cada una cuesta 2€. ¿Total?", f: (a,b) => a*b*2 },
+            { q: "Un corredor hace {n1}km al día de Lunes a Viernes y {n2}km el Sábado. ¿Total?", f: (a,b) => (a*5)+b }
+        ]
+    };
+
+    let nivel = 1, ptsLvl = 0, ptsTotal = 0, vidas = 3, timer, tRestante, resAct, probTexto, historial = [], modo = "";
+
+    function iniciar(m) {
+        modo = m; nivel = 1; ptsLvl = 0; ptsTotal = 0; vidas = 3; historial = [];
+        document.getElementById('menu').classList.add('hidden');
+        document.getElementById('game').classList.remove('hidden');
+        siguiente();
+        reloj();
+    }
+
+    function siguiente() {
+        document.getElementById('feedback').innerText = "";
+        const poolLvl = (modo === 'mezcla') ? Math.floor(Math.random()*3)+1 : nivel;
+        const p = plantillas[poolLvl][Math.floor(Math.random() * plantillas[poolLvl].length)];
+        
+        let n1 = Math.floor(Math.random()*40)+20, n2 = Math.floor(Math.random()*10)+2, n3 = Math.floor(Math.random()*15)+1;
+        
+        if (p.q.includes("reparto") || p.q.includes("repartir")) { n2 = 5; n1 = n2 * (Math.floor(Math.random()*8)+2); }
+        if (p.q.includes("sobra")) { n1 = 100; n2 = Math.floor(Math.random()*20)+10; }
+        if (p.q.includes("docenas")) { n1 = 120; n2 = Math.floor(Math.random()*5)+1; }
+
+        resAct = p.f(n1, n2, n3);
+        probTexto = p.q.replace("{n1}", n1).replace("{n2}", n2).replace("{n3}", n3);
+        document.getElementById('problem').innerText = probTexto;
+        document.getElementById('lvl-num').innerText = (modo === 'mezcla') ? "MIX" : nivel;
+        document.getElementById('pts').innerText = ptsLvl;
+        generarOpciones(resAct);
+    }
+
+    function generarOpciones(correcta) {
+        const optCont = document.getElementById('options');
+        optCont.innerHTML = "";
+        let opciones = new Set([correcta]);
+        while(opciones.size < 4) {
+            let error = correcta + (Math.floor(Math.random()*20) - 10);
+            if (error !== correcta && error >= 0) opciones.add(error);
+        }
+        [...opciones].sort(() => Math.random() - 0.5).forEach(o => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-opt';
+            btn.innerText = o;
+            btn.onclick = () => comprobar(o);
+            optCont.appendChild(btn);
+        });
+    }
+
+    function comprobar(ans) {
+        if (parseInt(ans) === resAct) {
+            ptsLvl += 10; ptsTotal += 10;
+            tRestante = Math.min(tRestante + 10, 60);
+            document.getElementById('feedback').innerText = "✅ ¡Correcto! +10";
+            document.getElementById('feedback').style.color = "var(--verde)";
+            historial.push({p: probTexto, ok: true, r: resAct});
+            
+            if (modo !== 'mezcla' && ptsLvl >= 100 && nivel < 3) {
+                nivel++; ptsLvl = 0;
+                alert("🎊 ¡NIVEL " + nivel + " DESBLOQUEADO!");
+            }
+            setTimeout(siguiente, 800);
+        } else {
+            vidas--;
+            document.getElementById('lives').innerText = "❤️".repeat(vidas);
+            document.getElementById('feedback').innerText = "❌ Era " + resAct;
+            document.getElementById('feedback').style.color = "var(--rojo)";
+            historial.push({p: probTexto, ok: false, r: resAct});
+            if (vidas <= 0) setTimeout(finalizar, 800);
+            else setTimeout(siguiente, 1200);
+        }
+    }
+
+    function reloj() {
+        tRestante = 60;
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => {
+            tRestante -= 0.1;
+            document.getElementById('timer-bar').style.width = (tRestante / 60 * 100) + "%";
+            if (tRestante <= 0) {
+                vidas--;
+                document.getElementById('lives').innerText = "❤️".repeat(vidas);
+                if (vidas <= 0) finalizar(); else { tRestante = 60; siguiente(); }
+            }
+        }, 100);
+    }
+
+    function confirmarTerminar() {
+        if (confirm("¿Seguro que quieres terminar la partida ahora? Verás tus resultados actuales.")) {
+            finalizar();
+        }
+    }
+
+    function finalizar() {
+        clearInterval(timer);
+        document.getElementById('game').classList.add('hidden');
+        document.getElementById('results').classList.remove('hidden');
+        document.getElementById('res-pts').innerText = ptsTotal + " Puntos";
+        let h = `<table><tr><th>Problema</th><th>Resultado</th></tr>`;
+        historial.forEach(i => h += `<tr class="${i.ok?'row-ok':'row-no'}"><td>${i.p}</td><td>${i.r}</td></tr>`);
+        document.getElementById('res-table').innerHTML = h + `</table>`;
+    }
+</script>
+</body>
+</html>
